@@ -13,6 +13,11 @@ backend/data/*.db
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/.next/
+frontend/.env
+frontend/.env.local
+frontend/package-lock.json
+frontend/data/designs.json
 
 # User generated content
 uploads/*
