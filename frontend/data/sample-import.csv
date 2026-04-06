@@ -1,0 +1,6 @@
+code,code_status,email,slack_username,auth_provider,claimed_at,import_batch,notes
+BRV-OPENAI-001,available,,,,,sample-seed,unused code
+BRV-OPENAI-002,available,,,,,sample-seed,unused code
+BRV-OPENAI-003,claimed,employee.one@openai.com,@employeeone,import,2026-03-15T18:40:00Z,sample-seed,already allocated
+BRV-OPENAI-004,available,,,,,sample-seed,unused code
+BRV-OPENAI-005,disabled,,,,,sample-seed,reserved for manual support

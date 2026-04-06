@@ -1,207 +1,74 @@
-"use client";
+import { BadgeInfo, Info, Ticket, TriangleAlert } from "lucide-react";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, Loader2, Sparkles } from "lucide-react";
-import { PromptBuilder } from "./components/PromptBuilder";
-import { ImageGrid } from "./components/ImageGrid";
-import { HistoryPanel } from "./components/HistoryPanel";
-import { BrandCue, DesignRequest, DesignSet, ViewKey } from "@/types";
+import { BrandMark } from "@/components/brand-mark";
+import { ClaimCard } from "@/components/claim-card";
+import { EspressoMachineIllustration } from "@/components/espresso-machine-illustration";
 
-const defaultForm: DesignRequest = {
-  prompt: "modern minimalist 18k rose gold diamond ring inspired by lotus motifs",
-  productType: "ring",
-  metal: "rose gold",
-  stone: "diamond",
-  style: "minimal",
-  brandCues: ["Titan"],
-  ornamentationLevel: 5,
-  lifestyleShot: false,
-};
+export const dynamic = "force-dynamic";
 
 export default function HomePage() {
-  const [form, setForm] = useState<DesignRequest>(defaultForm);
-  const [currentSet, setCurrentSet] = useState<DesignSet | null>(null);
-  const [history, setHistory] = useState<DesignSet[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [regeneratingView, setRegeneratingView] = useState<ViewKey | null>(null);
-
-  const selectedBrands = useMemo(() => currentSet?.brandCues.join(", ") || "None", [currentSet]);
-
-  const fetchHistory = useCallback(async () => {
-    const res = await fetch("/api/designs", { cache: "no-store" });
-    if (res.ok) {
-      const data: DesignSet[] = await res.json();
-      setHistory(data);
-      if (!currentSet && data.length > 0) {
-        setCurrentSet(data[0]);
-      }
-    }
-  }, [currentSet]);
-
-  useEffect(() => {
-    fetchHistory();
-  }, [fetchHistory]);
-
-  const handleGenerate = async () => {
-    setLoading(true);
-    setError(null);
-    setStatus("Generating Titan-grade visuals...");
-    try {
-      const res = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) {
-        const body = await res.json();
-        throw new Error(body.error?.message || body.error || "Failed to generate images");
-      }
-      const data: DesignSet = await res.json();
-      setCurrentSet(data);
-      setHistory((prev) => {
-        const without = prev.filter((d) => d.id !== data.id);
-        return [data, ...without];
-      });
-      setStatus("Design set ready.");
-    } catch (err: any) {
-      setError(err.message || "Unable to generate images");
-    } finally {
-      setLoading(false);
-      setTimeout(() => setStatus(null), 1500);
-    }
-  };
-
-  const handleSelectHistory = async (id: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/designs/${id}`);
-      if (!res.ok) throw new Error("Unable to load design set");
-      const data: DesignSet = await res.json();
-      setCurrentSet(data);
-      setForm({
-        prompt: data.prompt,
-        productType: data.productType,
-        metal: data.metal,
-        stone: data.stone,
-        style: data.style,
-        brandCues: data.brandCues as BrandCue[],
-        ornamentationLevel: data.ornamentationLevel,
-        lifestyleShot: data.lifestyleShot,
-      });
-      setStatus("Restored previous design set");
-    } catch (err: any) {
-      setError(err.message || "Unable to load design set");
-    } finally {
-      setLoading(false);
-      setTimeout(() => setStatus(null), 1200);
-    }
-  };
-
-  const handleRegenerate = async (view: ViewKey) => {
-    if (!currentSet) return;
-    setRegeneratingView(view);
-    setError(null);
-    setStatus(`Regenerating ${view} view...`);
-    try {
-      const res = await fetch(`/api/designs/${currentSet.id}/regenerate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ view }),
-      });
-      if (!res.ok) throw new Error("Unable to regenerate view");
-      const data: DesignSet = await res.json();
-      setCurrentSet(data);
-      setHistory((prev) => {
-        const without = prev.filter((d) => d.id !== data.id);
-        return [data, ...without];
-      });
-      setStatus("View regenerated.");
-    } catch (err: any) {
-      setError(err.message || "Unable to regenerate view");
-    } finally {
-      setRegeneratingView(null);
-      setTimeout(() => setStatus(null), 1200);
-    }
-  };
-
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-brand-accent">Titan Jewelry Design Studio</p>
-          <h1 className="text-2xl font-bold text-gray-900">Generate ecommerce-ready design imagery</h1>
-          <p className="text-sm text-gray-600">Prompts are translated into studio-grade shots with metadata saved for quick recall.</p>
-        </div>
-        {status && (
-          <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-800 shadow">
-            <Sparkles size={16} className="text-brand-primary" />
-            {status}
-          </div>
-        )}
-      </div>
+    <main className="relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_24%,rgba(255,255,255,0.88),rgba(237,234,230,0.92)_48%,rgba(223,220,216,0.96)_100%)]" />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-1">
-          <PromptBuilder
-            form={form}
-            onChange={(update) => setForm((prev) => ({ ...prev, ...update }))}
-            onGenerate={handleGenerate}
-            loading={loading}
-          />
-          <HistoryPanel history={history} activeId={currentSet?.id} onSelect={handleSelectHistory} />
+      <section className="relative mx-auto max-w-[1260px] px-6 pb-24 pt-10 sm:px-10 sm:pt-12 lg:px-12 lg:pt-16">
+        <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
+          <p className="inline-flex items-center gap-2 rounded-full border border-[#cfcac4] bg-[#f5f2ee]/90 px-6 py-2 text-[1.05rem] font-medium text-[#5d5a57] shadow-sm">
+            <BadgeInfo className="h-4 w-4" />
+            INTERNAL OpenAI page
+          </p>
+
+          <BrandMark className="mt-9" />
+
+          <h1 className="mt-8 text-center font-serif-display text-[6.4rem] leading-[0.84] tracking-[-0.02em] text-[#272d36] sm:text-[7.8rem] md:text-[8.7rem] lg:text-[10.4rem]">
+            <span className="block">Breville</span>
+            <span className="block italic">Giveaway</span>
+          </h1>
+
+          <p className="mt-8 text-[2rem] text-[#6a6560] sm:text-[2.2rem]">Enjoy an exclusive discount on Breville US gear.</p>
         </div>
 
-        <div className="lg:col-span-2 space-y-4">
-          {error && (
-            <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              <AlertCircle size={16} /> {error}
-            </div>
-          )}
-          <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-brand-accent">Design brief</p>
-                <h3 className="text-lg font-semibold text-gray-900">Current metadata</h3>
-              </div>
-              {loading && (
-                <span className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-brand-accent">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Working
-                </span>
-              )}
-            </div>
-            {currentSet ? (
-              <div className="mt-3 grid grid-cols-2 gap-3 text-sm text-gray-700 sm:grid-cols-3">
-                <InfoItem label="Product" value={currentSet.productType} />
-                <InfoItem label="Metal" value={currentSet.metal} />
-                <InfoItem label="Stone" value={currentSet.stone} />
-                <InfoItem label="Style" value={currentSet.style} />
-                <InfoItem label="Ornamentation" value={`${currentSet.ornamentationLevel}/10`} />
-                <InfoItem label="Lifestyle shot" value={currentSet.lifestyleShot ? "Yes" : "No"} />
-                <InfoItem label="Brand cues" value={selectedBrands} fullWidth />
-                <div className="col-span-2 sm:col-span-3 rounded-xl bg-gray-50 p-3 text-sm text-gray-700">
-                  <p className="text-xs uppercase tracking-[0.15em] text-gray-500">Prompt</p>
-                  <p className="mt-1 text-gray-900">{currentSet.prompt}</p>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-3 text-sm text-gray-600">Submit a prompt to see design metadata.</p>
-            )}
+        <div className="relative mt-12 lg:mt-14">
+          <div className="pointer-events-none absolute inset-x-0 -bottom-8 hidden h-[350px] lg:block">
+            <EspressoMachineIllustration className="absolute -left-40 bottom-0 h-[340px] w-[430px]" />
+            <EspressoMachineIllustration flip className="absolute -right-40 bottom-0 h-[340px] w-[430px]" />
           </div>
-          <ImageGrid design={currentSet} onRegenerate={handleRegenerate} regeneratingView={regeneratingView} />
+
+          <div className="relative mx-auto max-w-[760px]">
+            <ClaimCard />
+          </div>
         </div>
-      </div>
+      </section>
+
+      <section className="relative border-t border-[#ddd8d3] bg-[#efedea]/85 px-6 py-12 sm:px-10 lg:px-12 lg:py-16">
+        <div className="mx-auto max-w-[920px] rounded-[30px] border border-[#ddd8d3] bg-[#f7f5f2] px-6 py-7 shadow-[0_12px_36px_rgba(40,42,48,0.06)] sm:px-8 sm:py-8">
+          <h3 className="inline-flex items-center gap-2 text-[2rem] font-semibold text-[#323843]">
+            <Info className="h-5 w-5" /> Instructions
+          </h3>
+
+          <div className="mt-5 space-y-6 text-[1.15rem] leading-relaxed text-[#4f4b47] sm:text-[1.2rem]">
+            <div className="flex items-start gap-4">
+              <span className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#efece8]">
+                <Ticket className="h-5 w-5 text-[#55514c]" />
+              </span>
+              <p>
+                Each code provides a 30% discount off the total value of 1 shopping cart at breville.com in the US only,
+                up to $5,000 USD in total cart value after discount.
+              </p>
+            </div>
+
+            <div className="flex items-start gap-4">
+              <span className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#efece8]">
+                <TriangleAlert className="h-5 w-5 text-[#55514c]" />
+              </span>
+              <p>
+                Keep in mind that once a code is applied in the shopping cart, the system considers it used. So use it
+                only when you are ready to checkout.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
-  );
-}
-
-function InfoItem({ label, value, fullWidth = false }: { label: string; value: string; fullWidth?: boolean }) {
-  return (
-    <div className={`rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 ${fullWidth ? "col-span-2 sm:col-span-3" : ""}`}>
-      <p className="text-[11px] uppercase tracking-[0.15em] text-gray-500">{label}</p>
-      <p className="text-sm font-semibold text-gray-900">{value}</p>
-    </div>
   );
 }
